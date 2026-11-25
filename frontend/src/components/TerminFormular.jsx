@@ -4,8 +4,15 @@ import { createPortal } from "react-dom";
 
 
 function TerminFormular() {
+  console.log("TerminFormular wurde aufgerufen!");
+  console.log("TERMINFORMULAR-KOMPONENTE WURDE GESTARTET!");
+
+const [formularOffen, setFormularOffen] = useState(true);
+
+console.log("Pop-up Status:", formularOffen);
   // Controls whether the booking popup is visible.
-  const [formularOffen, setFormularOffen] = useState(false);
+
+console.log("Ist das Pop-up geöffnet?", formularOffen);
 
   // Stores the student's selected time slot ID.
   const [ausgewaehlterSlot, setAusgewaehlterSlot] = useState("");
@@ -119,14 +126,18 @@ function TerminFormular() {
 
       // 6. Refresh the available time slots.
       setAktualisierung(prev => prev + 1);
+      setFormularOffen(false);
+      window.location.href="/buchungen";
 
     } catch (error) {
       // This happens if the backend cannot be reached.
       setBuchungsMeldung("Backend nicht erreichbar.");
     }
   }
+  console.log("TerminFormular rendert jetzt.");
 
   return (
+    
     <>
       <div
         style={{
@@ -140,10 +151,10 @@ function TerminFormular() {
           <p>Freie Werkstatt und Schulungen verwalten.</p> */}
         </div>
 
-        <button
+        {/*<button
           onClick={() => setFormularOffen(true)}
           style={{
-            backgroundColor: "#e65405",
+            backgroundColor: "red",
             color: "white",
             padding: "12px 24px",
             border: "none",
@@ -155,7 +166,7 @@ function TerminFormular() {
           }}
         >
           Neuen Termin buchen
-        </button>
+        </button>*/}
       </div>
 
       {formularOffen &&
@@ -195,10 +206,25 @@ function TerminFormular() {
                   color: "white",
                   padding: "15px",
                   borderRadius: "12px 12px 0 0",
+                  display:"flex",
+                  justifyContent:"space-between",
+                  alignItems:"center",
                 }}
               >
                 <h2>Neuen Termin hinzufügen</h2>
-                <p></p>
+                <button
+    type="button"
+    onClick={() => setFormularOffen(false)}
+    style={{
+      background: "transparent",
+      border: "none",
+      color: "white",
+      fontSize: "24px",
+      cursor: "pointer",
+    }}
+  >
+    ✕
+  </button>
               </div>
 
               {/* Formularfelder */}

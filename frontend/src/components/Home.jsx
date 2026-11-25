@@ -195,7 +195,7 @@ function Home({onLogin}){
             marginTop:"-200px",
         }}>
         <button
-         onClick={() => window.location.href = "/buchen"}
+         onClick={() => window.location.href = "/neuer-termin"}
           style={{
             backgroundColor: "#e65405",
             color: "white",
@@ -211,7 +211,7 @@ function Home({onLogin}){
           Termin buchen
         </button>
         <button
-         onClick={() => window.location.href = "/anmelden"}
+         onClick={() => window.location.href = "/schulungen"}
           style={{
             backgroundColor: "white",
             color: "#08799b",
