@@ -123,32 +123,40 @@ function getAvailableSpots(slot) {
 // Example:
 // /api/slots?date=2026-11-18
 
-app.get("/api/slots", (req, res) => {
-
-    // Read the selected date from the URL.
+app.get("/api/slots", async (req, res) => {
     const selectedDate = req.query.date;
 
-    // Check whether the frontend actually provided a date.
     if (!selectedDate) {
         return res.status(400).json({
             message: "Please provide a date."
         });
     }
 
-    // Find all time slots belonging to the selected date.
-    const availableSlots = timeSlots
-        .filter(slot => slot.date === selectedDate)
+    try {
+        const [slots] = await db.query(
+            `SELECT
+                slot_id AS slotId,
+                DATE_FORMAT(slot_date, '%Y-%m-%d') AS date,
+                TIME_FORMAT(start_time, '%H:%i') AS startTime,
+                TIME_FORMAT(end_time, '%H:%i') AS endTime,
+                capacity,
+                booked_spots AS bookedSpots,
+                available_spots AS availableSpots
+            FROM slot_availability
+            WHERE slot_date = ?
+            ORDER BY start_time`,
+            [selectedDate]
+        );
 
-        // Add the calculated number of available places.
-        .map(slot => ({
-            ...slot,
-            availableSpots: getAvailableSpots(slot)
-        }));
+        res.status(200).json(slots);
 
-    // Send the time slots back to the frontend as JSON.
-    res.status(200).json(availableSlots);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Database error."
+        });
+    }
 });
-
 
 // ============================================================
 // 7. GET ROUTE: DISPLAY BOOKINGS
@@ -159,12 +167,30 @@ app.get("/api/slots", (req, res) => {
 // This route is useful for testing with Thunder Client.
 // It returns all bookings created since the server started.
 
-app.get("/api/bookings", (req, res) => {
+app.get("/api/bookings", async (req, res) => {
+    try {
+        const [bookings] = await db.query(`
+            SELECT
+                b.booking_id AS id,
+                b.first_name AS name,
+                b.last_name AS nachname,
+                b.email,
+                DATE_FORMAT(t.slot_date, '%Y-%m-%d') AS datum,
+                b.slot_id AS slotId,
+                TIME_FORMAT(t.start_time, '%H:%i') AS uhrzeit
+            FROM bookings b
+            JOIN time_slots t ON b.slot_id = t.slot_id
+        `);
 
-    // Send the bookings array to the client.
-    res.status(200).json(bookings);
+        res.status(200).json(bookings);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Database error."
+        });
+    }
 });
-
 
 // ============================================================
 // 8. POST ROUTE: CREATE A NEW BOOKING
