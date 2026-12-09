@@ -1,37 +1,63 @@
 import Sidebar from "./components/Sidebar";
 import StudentDashboard from "./components/StudentDashboard";
-import TerminFormular from "./components/TerminFormular";
+import Terminbuchung from "./components/Terminbuchung";
 import MeineBuchungen from "./components/MeineBuchungen";
 import MeineSchulungen from "./components/MeineSchulungen";
 import Home from "./components/Home";
 import Login from "./components/Login";
+import { useState } from "react";
+import translations from "./translations.js";
 
 function App() {
+  const [language, setLanguage] = useState(
+    localStorage.getItem("language") || "de"
+  );
+
+  function changeLanguage(newLanguage) {
+  localStorage.setItem("language", newLanguage);
+  setLanguage(newLanguage);}
+
+
+
+  const t = translations[language];
+
   const path = window.location.pathname;
 
- const navigation = performance.getEntriesByType("navigation")[0];
+  const navigation = performance.getEntriesByType("navigation")[0];
   if (navigation && navigation.type === "reload" && path !== "/") {
     window.location.replace("/");
     return null;
   }
-  if(path==="/"){
-    return <Home/>
-  }
 
+  if (path === "/") {
+    return (
+      <Home
+        language={language}
+        setLanguage={changeLanguage}
+        t={t}
+      />
+    );
+  }
   let page;
 
-  if (path === "/dashboard" ||path === "/anmelden") {
-    page = <StudentDashboard />;
+  if (path === "/dashboard") {
+    page = <StudentDashboard language={language} t={t} />;
   } else if (path === "/buchungen") {
-    page = <MeineBuchungen />;
+    page = <MeineBuchungen language={language} t={t} />;
   } else if (path === "/schulungen") {
-    page = <MeineSchulungen />;
-  }
-  else if (path === "/neuer-termin") {
-    console.log("TERMIN-FORMULAR ROUTE ERREICHT!");
-    page = <TerminFormular />;
-  }else {
-    page= <Home/>;
+    page = <MeineSchulungen language={language} t={t} />;
+  } else if (path === "/neuer-termin") {
+    page = <Terminbuchung language={language} t={t} />;
+  } else if (path === "/anmelden") {
+    page = <Login language={language} t={t} />;
+  } else {
+    page = (
+      <Home
+        language={language}
+        setLanguage={changeLanguage}
+        t={t}
+      />
+    );
   }
 
   return (
@@ -42,8 +68,7 @@ function App() {
         backgroundColor: "#f3f8fa",
       }}
     >
-      <Sidebar/>
-
+      <Sidebar language={language} t={t} />
       <div style={{ flex: 1, minWidth: 0 }}>
         {page}
       </div>

@@ -1,29 +1,29 @@
 
 import { useState } from "react";
 
-function Sidebar() {
+function Sidebar({ language, t }) {
   // Track which button the mouse is hovering over
   const [hoveredItem, setHoveredItem] = useState(null);
 
   // Navigation pages
   const navigation = [
     {
-      label: "Dashboard",
+      label: t.overview,
       path: "/dashboard",
       icon: "⌂",
     },
     {
-      label: "Termin buchen",
+      label: t.bookAppointment,
       path: "/neuer-termin",
       icon: "▣",
     },
     {
-      label: "Meine Buchungen",
+      label: t.myBookings,
       path: "/buchungen",
       icon: "▤",
     },
     {
-      label: "Meine Schulungen",
+      label: t.myTrainings,
       path: "/schulungen",
       icon: "▱",
     },
@@ -31,47 +31,88 @@ function Sidebar() {
 
   // Find which page is currently open
   const currentPath = window.location.pathname;
+  if (
+    currentPath === "/anmelden" ||
+    currentPath === "/" ||
+    currentPath === "/start" || currentPath === "/machbar"
+  ) {
+    return null;
+  }
 
   return (
     <aside
       style={{
-        width: "230px",
+        width: "250px",
+        height: "100vh",
         minHeight: "100vh",
+        position: "sticky",
+        top: 0,
+        margin: "0",
         flexShrink: 0,
-        background:
-          "linear-gradient(180deg, #08799b, #07506b)",
+        alignSelf: "stretch",
+        background: "#087fa8",
         color: "white",
         padding: "28px 18px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         fontFamily: "Arial, sans-serif",
+
       }}
     >
       {/* Logo */}
-      <h2
+      <div
         style={{
-          margin: "0 0 45px 10px",
-          fontSize: "28px",
-          fontWeight: "bold",
-          color: "white",
+          padding: "0px 10px 15px 10px",
+          textAlign: "center",
         }}
       >
-        machBAR
-      </h2>
+        <h2
+          style={{
+            textAlign: "center",
+            fontSize: "29px",
+            fontWeight: "bold",
+            color: "white",
+            fontFamily: "'Montserrat', sans-serif",
+            letterSpacing: "0.5px",
+
+          }}
+        >
+          machBAR
+        </h2>
+        <p
+          style={{
+            margin: "-3px 0 0 0",
+            fontSize: "12px",
+            color: "#d6edf5",
+          }}
+        >
+          {t.workshopManagement}
+        </p>
+      </div>
+
+      {/* Trennlinie */}
+      <div
+        style={{
+          height: "1px",
+          background: "rgba(255,255,255,0.2)",
+          marginBottom: "25px",
+        }}
+      />
+
 
       {/* Navigation */}
       <nav>
         {navigation.map((item) => {
           const isActive =
-  (item.path === "/dashboard" &&
-    (currentPath === "/dashboard" || currentPath === "/anmelden")) ||
-  (item.path === "/neuer-termin" &&
-    currentPath === "/neuer-termin") ||
-  (item.path === "/buchungen" &&
-    currentPath === "/buchungen") ||
-  (item.path === "/schulungen" &&
-    currentPath === "/schulungen");
+            (item.path === "/dashboard" &&
+              (currentPath === "/dashboard" || currentPath === "/anmelden")) ||
+            (item.path === "/neuer-termin" &&
+              currentPath === "/neuer-termin") ||
+            (item.path === "/buchungen" &&
+              currentPath === "/buchungen") ||
+            (item.path === "/schulungen" &&
+              currentPath === "/schulungen");
           const isHovered = hoveredItem === item.label;
 
           return (
@@ -81,20 +122,20 @@ function Sidebar() {
               onMouseEnter={() => setHoveredItem(item.label)}
               onMouseLeave={() => setHoveredItem(null)}
               onClick={() => {
-  console.log("Sidebar-Button wurde geklickt!");
-  console.log("Name des Buttons:", item.label);
-  console.log("Gewählter Pfad:", item.path);
+                console.log("Sidebar-Button wurde geklickt!");
+                console.log("Name des Buttons:", item.label);
+                console.log("Gewählter Pfad:", item.path);
 
-  window.location.href = item.path;
-}}
+                window.location.href = item.path;
+              }}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "12px",
+                gap: "13px",
                 width: "100%",
-                padding: "14px 12px",
-                marginBottom: "10px",
-                borderRadius: "8px",
+                padding: "15px 12px",
+                marginBottom: "9px",
+                borderRadius: "9px",
                 border: "none",
                 backgroundColor:
                   isActive || isHovered
@@ -114,7 +155,7 @@ function Sidebar() {
             >
               <span
                 style={{
-                  fontSize: "20px",
+                  fontSize: "21px",
                   width: "24px",
                   textAlign: "center",
                 }}
@@ -129,7 +170,17 @@ function Sidebar() {
       </nav>
 
       {/* Bottom section */}
-      <div style={{ marginTop: "auto", paddingTop: "30px" }}>
+      <div style={{ marginTop: "auto" }}>
+
+        {/* Trennlinie */}
+        <div
+          style={{
+            height: "1px",
+            background: "rgba(255,255,255,0.2)",
+            marginBottom: "15px",
+          }}
+        />
+
         <div
           style={{
             padding: "14px 12px",
@@ -141,7 +192,7 @@ function Sidebar() {
           }}
         >
           <span style={{ fontSize: "20px" }}>⇥</span>
-          <span>Abmelden</span>
+          <span>{t.logout}</span>
         </div>
       </div>
     </aside>

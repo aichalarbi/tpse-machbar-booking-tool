@@ -1,5 +1,5 @@
 
-function MeineSchulungen() {
+function MeineSchulungen({language,t}) {
   // Empty for now. Later, training records will come from the backend.
   const schulungen = [];
 
@@ -23,12 +23,11 @@ function MeineSchulungen() {
             margin: "0 0 10px",
           }}
         >
-          Meine Schulungen
+          {t.myTrainings}
         </h1>
 
         <p style={{ color: "#475569", fontSize: "17px" }}>
-          Hier finden Sie eine Übersicht über alle Ihre
-          absolvierten Schulungen.
+          {t.ompletedTrainings}
         </p>
       </div>
 
@@ -56,7 +55,7 @@ function MeineSchulungen() {
               margin: 0,
             }}
           >
-            Meine Schulungen
+            {t.myTrainings}
           </h2>
         </div>
 
@@ -68,7 +67,7 @@ function MeineSchulungen() {
                 padding: "20px 0",
               }}
             >
-              Sie haben noch keine Schulungen absolviert.
+              {t.noCompletedTrainings}
             </p>
           ) : (
             <div style={{ overflowX: "auto" }}>

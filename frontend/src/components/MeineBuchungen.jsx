@@ -1,5 +1,5 @@
 
-function MeineBuchungen() {
+function MeineBuchungen({language , t}) {
   // Empty for now. Later, bookings will come from the backend.
   const buchungen = [];
 
@@ -23,11 +23,11 @@ function MeineBuchungen() {
             margin: "0 0 10px",
           }}
         >
-          Meine Buchungen
+          {t.myBookings}
         </h1>
 
         <p style={{ color: "#475569", fontSize: "17px" }}>
-          Hier finden Sie alle Ihre geplanten Termine.
+          {t.plannedAppointments}
         </p>
       </div>
 
@@ -55,7 +55,7 @@ function MeineBuchungen() {
               margin: 0,
             }}
           >
-            Meine Buchungen
+            {t.myBookings}
           </h2>
         </div>
 
@@ -68,7 +68,7 @@ function MeineBuchungen() {
                 padding: "20px 0",
               }}
             >
-              Sie haben aktuell keine Buchungen.
+              {t.noBookings}
             </p>
           ) : (
             <div style={{ overflowX: "auto" }}>
@@ -152,7 +152,7 @@ function MeineBuchungen() {
                             cursor: "not-allowed",
                           }}
                         >
-                          Stornieren
+                          {t.cancel}
                         </button>
                       </td>
                     </tr>

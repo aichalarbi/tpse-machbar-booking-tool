@@ -1,5 +1,5 @@
 
-function StudentDashboard() {
+function StudentDashboard({ language, t }) {
   // Example bookings - empty until connected to the backend
   const buchungen = [];
 
@@ -46,16 +46,15 @@ function StudentDashboard() {
                 marginBottom: "8px",
               }}
             >
-              Ihr Bereich
+              {t.yourArea}
             </h1>
 
             <p>
-              Hier finden Sie Ihre nächsten Termine und
-              wichtigen Informationen.
+              {t.dashboardDescription}
             </p>
           </div>
 
-          <span>Hallo, Max Mustermann 👋</span>
+          <span>{t.hello}, Max Mustermann 👋</span>
         </div>
 
         {/* Book appointment button */}
@@ -75,7 +74,7 @@ function StudentDashboard() {
             cursor: "pointer",
           }}
         >
-          + Termin buchen
+          + {t.bookAppointment}
         </button>
 
         {/* Overview cards */}
@@ -97,7 +96,7 @@ function StudentDashboard() {
             }}
           >
             <h2 style={{ color: "#08799b" }}>
-              Nächste Termine
+              {t.nextAppointments}
             </h2>
 
             {buchungen.length === 0 ? (
@@ -107,7 +106,7 @@ function StudentDashboard() {
                   marginTop: "24px",
                 }}
               >
-                Sie haben keine anstehenden Termine.
+                {t.noUpcomingAppointments}.
               </p>
             ) : (
               buchungen.map((buchung, index) => (
@@ -142,7 +141,7 @@ function StudentDashboard() {
             }}
           >
             <h2 style={{ color: "#08799b" }}>
-              Meine Schulungen
+              {t.myTrainings}
             </h2>
 
             {schulungen.length === 0 ? (
@@ -152,7 +151,7 @@ function StudentDashboard() {
                   marginTop: "24px",
                 }}
               >
-                Sie haben noch keine Schulungen absolviert.
+                {t.noTrainings}
               </p>
             ) : (
               schulungen.map((schulung, index) => (
@@ -171,7 +170,7 @@ function StudentDashboard() {
                   <strong>{schulung.name}</strong>
 
                   <p>
-                    Gültig bis: {schulung.gueltigBis}
+                    {t.validUntil}: {schulung.gueltigBis}
                   </p>
 
                   <span
@@ -201,8 +200,8 @@ function StudentDashboard() {
           }}
         >
           {hatGueltigeSchulung
-            ? "ℹ Sie haben eine gültige Schulung."
-            : "ℹ Für Sie ist aktuell keine gültige Schulung hinterlegt."}
+            ? `ℹ ${t.validTraining}`
+            : `ℹ ${t.noValidTraining}`}
         </div>
       </main>
     </div>
