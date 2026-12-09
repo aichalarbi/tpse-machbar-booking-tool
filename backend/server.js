@@ -13,6 +13,7 @@ const cors = require("cors");
 // randomUUID generates a unique ID for every new booking.
 const { randomUUID } = require("crypto");
 
+const db = require("./db");
 
 // ============================================================
 // 2. INITIALIZE THE EXPRESS APPLICATION
@@ -122,32 +123,40 @@ function getAvailableSpots(slot) {
 // Example:
 // /api/slots?date=2026-11-18
 
-app.get("/api/slots", (req, res) => {
-
-    // Read the selected date from the URL.
+app.get("/api/slots", async (req, res) => {
     const selectedDate = req.query.date;
 
-    // Check whether the frontend actually provided a date.
     if (!selectedDate) {
         return res.status(400).json({
             message: "Please provide a date."
         });
     }
 
-    // Find all time slots belonging to the selected date.
-    const availableSlots = timeSlots
-        .filter(slot => slot.date === selectedDate)
+    try {
+        const [slots] = await db.query(
+            `SELECT
+                slot_id AS slotId,
+                DATE_FORMAT(slot_date, '%Y-%m-%d') AS date,
+                TIME_FORMAT(start_time, '%H:%i') AS startTime,
+                TIME_FORMAT(end_time, '%H:%i') AS endTime,
+                capacity,
+                booked_spots AS bookedSpots,
+                available_spots AS availableSpots
+            FROM slot_availability
+            WHERE slot_date = ?
+            ORDER BY start_time`,
+            [selectedDate]
+        );
 
-        // Add the calculated number of available places.
-        .map(slot => ({
-            ...slot,
-            availableSpots: getAvailableSpots(slot)
-        }));
+        res.status(200).json(slots);
 
-    // Send the time slots back to the frontend as JSON.
-    res.status(200).json(availableSlots);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Database error."
+        });
+    }
 });
-
 
 // ============================================================
 // 7. GET ROUTE: DISPLAY BOOKINGS
@@ -158,12 +167,30 @@ app.get("/api/slots", (req, res) => {
 // This route is useful for testing with Thunder Client.
 // It returns all bookings created since the server started.
 
-app.get("/api/bookings", (req, res) => {
+app.get("/api/bookings", async (req, res) => {
+    try {
+        const [bookings] = await db.query(`
+            SELECT
+                b.booking_id AS id,
+                b.first_name AS name,
+                b.last_name AS nachname,
+                b.email,
+                DATE_FORMAT(t.slot_date, '%Y-%m-%d') AS datum,
+                b.slot_id AS slotId,
+                TIME_FORMAT(t.start_time, '%H:%i') AS uhrzeit
+            FROM bookings b
+            JOIN time_slots t ON b.slot_id = t.slot_id
+        `);
 
-    // Send the bookings array to the client.
-    res.status(200).json(bookings);
+        res.status(200).json(bookings);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Database error."
+        });
+    }
 });
-
 
 // ============================================================
 // 8. POST ROUTE: CREATE A NEW BOOKING
@@ -184,124 +211,76 @@ app.get("/api/bookings", (req, res) => {
 //     "slotId": 1
 // }
 
-app.post("/api/bookings", (req, res) => {
-
-    // --------------------------------------------------------
-    // STEP 1: RECEIVE DATA FROM THE FRONTEND
-    // --------------------------------------------------------
-
-    // req.body contains the JSON data sent by the frontend.
+app.post("/api/bookings", async (req, res) => {
     const { name, nachname, email, datum, slotId } = req.body;
 
-
-    // --------------------------------------------------------
-    // STEP 2: VALIDATE THE REQUIRED FIELDS
-    // --------------------------------------------------------
-
-    // Every field is required to create a booking.
-    if (
-        !name?.trim() ||
-        !nachname?.trim() ||
-        !email?.trim() ||
-        !datum ||
-        slotId === undefined ||
-        slotId === null
-    ) {
+    if (!name?.trim() || !nachname?.trim() ||
+        !email?.trim() || !datum || slotId == null) {
         return res.status(400).json({
             message: "Please fill in all fields."
         });
     }
-    if (response.ok) {
-    // Fetch the updated time slots.
-    setAktualisierung(prev => prev + 1);
 
-    // Close the booking popup.
-    setFormularOffen(false);
-}
+    const connection = await db.getConnection();
 
+    try {
+        await connection.beginTransaction();
 
-    // --------------------------------------------------------
-    // STEP 3: FIND THE SELECTED TIME SLOT
-    // --------------------------------------------------------
+        const [slots] = await connection.query(
+            `SELECT * FROM time_slots
+             WHERE slot_id = ? AND slot_date = ?
+             FOR UPDATE`,
+            [slotId, datum]
+        );
 
-    // The frontend sends the slot ID, not just the displayed
-    // time (for example, slotId = 1).
-    //
-    // We convert it to a number because data received from
-    // the frontend may be a string.
+        if (slots.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({
+                message: "The selected time slot was not found."
+            });
+        }
 
-    const selectedSlotId = Number(slotId);
+        const [counts] = await connection.query(
+            "SELECT COUNT(*) AS booked FROM bookings WHERE slot_id = ?",
+            [slotId]
+        );
 
-    const selectedSlot = timeSlots.find(slot =>
-        slot.slotId === selectedSlotId &&
-        slot.date === datum
-    );
+        if (counts[0].booked >= slots[0].capacity) {
+            await connection.rollback();
+            return res.status(409).json({
+                message: "Sorry, this time slot is fully booked."
+            });
+        }
 
-    // If the selected slot does not exist for this date,
-    // the booking cannot be created.
-    if (!selectedSlot) {
-        return res.status(404).json({
-            message: "The selected time slot was not found."
+        const [result] = await connection.query(
+            `INSERT INTO bookings
+             (first_name, last_name, email, slot_id)
+             VALUES (?, ?, ?, ?)`,
+            [name.trim(), nachname.trim(), email.trim(), slotId]
+        );
+
+        await connection.commit();
+
+        res.status(201).json({
+            message: "Appointment saved successfully!",
+            booking: {
+                id: result.insertId,
+                name,
+                nachname,
+                email,
+                datum,
+                slotId: Number(slotId)
+            },
+            availableSpots: slots[0].capacity - counts[0].booked - 1
         });
+
+    } catch (error) {
+        await connection.rollback();
+        console.error(error);
+        res.status(500).json({ message: "Database error." });
+    } finally {
+        connection.release();
     }
-
-
-    // --------------------------------------------------------
-    // STEP 4: CHECK THE AVAILABLE CAPACITY
-    // --------------------------------------------------------
-
-    // Calculate how many places are still available.
-    const availableSpots = getAvailableSpots(selectedSlot);
-
-    // A booking is rejected if the time slot is already full.
-    if (availableSpots <= 0) {
-        return res.status(409).json({
-            message: "Sorry, this time slot is fully booked."
-        });
-    }
-
-
-    // --------------------------------------------------------
-    // STEP 5: CREATE THE BOOKING OBJECT
-    // --------------------------------------------------------
-
-    // randomUUID creates a unique ID for this booking.
-    const newBooking = {
-        id: randomUUID(),
-        name: name.trim(),
-        nachname: nachname.trim(),
-        email: email.trim(),
-        datum,
-        slotId: selectedSlotId,
-        uhrzeit: `${selectedSlot.startTime} - ${selectedSlot.endTime}`
-    };
-
-
-    // --------------------------------------------------------
-    // STEP 6: SAVE THE BOOKING
-    // --------------------------------------------------------
-
-    // Add the new booking to our temporary bookings array.
-    bookings.push(newBooking);
-
-    // Increase the number of booked places for this time slot.
-    selectedSlot.bookedSpots++;
-
-
-    // --------------------------------------------------------
-    // STEP 7: SEND A SUCCESS RESPONSE
-    // --------------------------------------------------------
-
-    // HTTP status 201 means that a new resource was created.
-    //
-    // We return the booking and the updated availability
-    // so that the frontend can display the result.
-
-    res.status(201).json({
-        message: "Appointment saved successfully!",
-        booking: newBooking,
-        availableSpots: getAvailableSpots(selectedSlot)
-    });
 });
 
 
@@ -318,4 +297,4 @@ const PORT = 3000;
 
 app.listen(PORT, () => {
     console.log(`machBAR server is running on port ${PORT}`);
-});
+})
