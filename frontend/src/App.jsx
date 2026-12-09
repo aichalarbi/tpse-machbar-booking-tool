@@ -1,3 +1,4 @@
+import AboutMachbar from "./components/AboutMachbar";
 import Sidebar from "./components/Sidebar";
 import StudentDashboard from "./components/StudentDashboard";
 import Terminbuchung from "./components/Terminbuchung";
@@ -24,9 +25,13 @@ function App() {
   const path = window.location.pathname;
 
   const navigation = performance.getEntriesByType("navigation")[0];
-  if (navigation && navigation.type === "reload" && path !== "/") {
+  if (navigation && navigation.type === "reload" && path !== "/" && path !== "/machbar") {
     window.location.replace("/");
     return null;
+  }
+
+  if (path === "/machbar") {
+    return <AboutMachbar language={language} setLanguage={changeLanguage} t={t} />;
   }
 
   if (path === "/") {
