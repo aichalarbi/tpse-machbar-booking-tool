@@ -34,7 +34,8 @@ function Sidebar({ language, t }) {
   if (
     currentPath === "/anmelden" ||
     currentPath === "/" ||
-    currentPath === "/start" || currentPath === "/machbar"
+    currentPath === "/start" || currentPath === "/machbar" || 
+    currentPath === "/hiwi-dashboard" || currentPath === "/admin-dashboard"
   ) {
     return null;
   }

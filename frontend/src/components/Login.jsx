@@ -3,7 +3,10 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff } from "lucide-react";
 
-function Login({ language, t }) {
+function Login({ language, t ,onSelectRole }) {
+  const [selectedRole, setSelectedRole] = useState("Student");
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+
   const [formularOffen, setFormularOffen] = useState(true);
   const [passwortSichtbar, setPasswortSichtbar] = useState(false);
 
@@ -56,18 +59,85 @@ function Login({ language, t }) {
                 X
               </button>
 
-              {/* Überschrift */}
-              <h2
+              {/* Überschrift und Test-Rollenauswahl */}
+              <div
                 style={{
-                  textAlign: "center",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
                   marginTop: 25,
                   marginBottom: 10,
-                  color: "black",
-                  fontSize: 28,
                 }}
               >
-                {t.welcomeBack}
-              </h2>
+                <h2
+                  style={{
+                    color: "black",
+                    fontSize: 28,
+                    margin: 0,
+                  }}
+                >
+                  {t.welcomeBack}
+                </h2>
+
+                {/* Test-Rollenauswahl */}
+                <div style={{ position: "relative", width: 125, flexShrink: 0 }}>
+                  <div
+                    onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
+                    style={{
+                      border: "1px solid #ccc",
+                      borderRadius: 8,
+                      padding: "10px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      cursor: "pointer",
+                      color: "black",
+                      fontSize: 13,
+                    }}
+                  >
+                    {selectedRole}
+                    <span>{roleDropdownOpen ? "▲" : "▼"}</span>
+                  </div>
+
+                  {roleDropdownOpen && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "calc(100% + 4px)",
+                        right: 0,
+                        width: "100%",
+                        background: "white",
+                        border: "1px solid #ccc",
+                        borderRadius: 8,
+                        zIndex: 1001,
+                        overflow: "hidden",
+                      }}
+                    >
+                      {["Student", "HiWi", "Admin"].map((role) => (
+                        <div
+                          key={role}
+                          onClick={() => {
+                            setSelectedRole(role);
+                            setRoleDropdownOpen(false);
+                            onSelectRole(role);
+                          }}
+                          style={{
+                            padding: 10,
+                            cursor: "pointer",
+                            color: "black",
+                            fontSize: 13,
+                            background:
+                              selectedRole === role ? "#f0f4ff" : "white",
+                          }}
+                        >
+                          {role}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
 
               <p
                 style={{

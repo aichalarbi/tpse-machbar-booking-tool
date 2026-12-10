@@ -8,6 +8,8 @@ import Home from "./components/Home";
 import Login from "./components/Login";
 import { useState } from "react";
 import translations from "./translations.js";
+import HiwiDashboard from "./components/HiwiDashboard";
+import AdminDashboard from "./components/AdminDashboard";
 
 function App() {
   const [language, setLanguage] = useState(
@@ -15,8 +17,9 @@ function App() {
   );
 
   function changeLanguage(newLanguage) {
-  localStorage.setItem("language", newLanguage);
-  setLanguage(newLanguage);}
+    localStorage.setItem("language", newLanguage);
+    setLanguage(newLanguage);
+  }
 
 
 
@@ -47,6 +50,10 @@ function App() {
 
   if (path === "/dashboard") {
     page = <StudentDashboard language={language} t={t} />;
+  } else if (path === "/hiwi-dashboard") {
+    page = <HiwiDashboard language={language} t={t} />;
+  } else if (path === "/admin-dashboard") {
+    page = <AdminDashboard language={language} t={t} />;
   } else if (path === "/buchungen") {
     page = <MeineBuchungen language={language} t={t} />;
   } else if (path === "/schulungen") {
@@ -54,7 +61,21 @@ function App() {
   } else if (path === "/neuer-termin") {
     page = <Terminbuchung language={language} t={t} />;
   } else if (path === "/anmelden") {
-    page = <Login language={language} t={t} />;
+    page = (
+      <Login
+        language={language}
+        t={t}
+        onSelectRole={(role) => {
+          if (role === "Student") {
+            window.location.href = "/dashboard";
+          } else if (role === "HiWi") {
+            window.location.href = "/hiwi-dashboard";
+          } else if (role === "Admin") {
+            window.location.href = "/admin-dashboard";
+          }
+        }}
+      />
+    );
   } else {
     page = (
       <Home
