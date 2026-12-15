@@ -3,17 +3,10 @@
 // 1. IMPORTS
 // ============================================================
 
-// Express is used to create our backend server and API routes.
 const express = require("express");
-
-// CORS allows our React frontend to communicate with this backend,
-// even when the frontend and backend run on different ports.
 const cors = require("cors");
-
-// randomUUID generates a unique ID for every new booking.
-const { randomUUID } = require("crypto");
-
 const db = require("./db");
+
 
 // ============================================================
 // 2. INITIALIZE THE EXPRESS APPLICATION
@@ -21,120 +14,131 @@ const db = require("./db");
 
 const app = express();
 
-// Enable communication between frontend and backend.
 app.use(cors());
-
-// Allow the backend to receive and understand JSON data
-// sent by the frontend in a POST request.
 app.use(express.json());
 
 
 // ============================================================
-// 3. TEMPORARY TIME SLOT DATA
+// 3. APPOINTMENT TYPES
 // ============================================================
 
-// For our demonstration, we use one fixed date.
-// Later, these values will come from our MySQL database.
+// Supported appointment types.
+// These can later be retrieved from the database.
 
-const DEMO_DATE = "2026-11-18";
-
-// Each object represents one bookable time slot.
-//
-// slotId:        Unique identifier of the time slot.
-// date:          Date of the appointment.
-// startTime:     Beginning of the appointment.
-// endTime:       End of the appointment.
-// capacity:      Maximum number of people allowed.
-// bookedSpots:   Number of places already reserved.
-// availableSpots: Number of places still available.
-
-let timeSlots = [
+const APPOINTMENT_TYPES = [
     {
-        slotId: 1,
-        date: DEMO_DATE,
-        startTime: "08:00",
-        endTime: "10:00",
-        capacity: 10,
-        bookedSpots: 1
+        id: "freies-werkeln",
+        name: "Freies Werkeln"
     },
     {
-        slotId: 2,
-        date: DEMO_DATE,
-        startTime: "10:00",
-        endTime: "12:00",
-        capacity: 10,
-        bookedSpots: 0
-    },
-    {
-        slotId: 3,
-        date: DEMO_DATE,
-        startTime: "12:00",
-        endTime: "14:00",
-        capacity: 10,
-        bookedSpots: 0
+        id: "ready-set-make",
+        name: "Ready, Set, Make"
     }
 ];
 
 
 // ============================================================
-// 4. TEMPORARY BOOKING STORAGE
+// 4. VALIDATION FUNCTIONS
 // ============================================================
 
-// This array stores the bookings created during the demonstration.
-//
-// IMPORTANT:
-// This is temporary storage in the computer's memory.
-// All new bookings disappear when the server is restarted.
-//
-// The initial booking already represented in slot 1 is counted
-// in bookedSpots, but is not stored as an individual booking here.
+function isValidDate(date) {
+    if (
+        typeof date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    ) {
+        return false;
+    }
 
-let bookings = [];
+    const parsedDate = new Date(date);
+
+    return !Number.isNaN(parsedDate.getTime()) &&
+        parsedDate.toISOString().slice(0, 10) === date;
+}
 
 
-// ============================================================
-// 5. HELPER FUNCTION: CALCULATE AVAILABLE PLACES
-// ============================================================
+function isValidEmail(email) {
+    return typeof email === "string" &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
 
-// We calculate the remaining places whenever we send slot
-// information to the frontend.
-//
-// Example:
-// Capacity = 10
-// Booked = 1
-// Available = 10 - 1 = 9
 
-function getAvailableSpots(slot) {
-    return slot.capacity - slot.bookedSpots;
+function isValidSlotId(slotId) {
+    return (
+        typeof slotId === "number" ||
+        (typeof slotId === "string" && /^\d+$/.test(slotId))
+    ) &&
+        Number.isSafeInteger(Number(slotId)) &&
+        Number(slotId) > 0;
+}
+
+
+function isValidAppointmentType(type) {
+    return APPOINTMENT_TYPES.some(
+        appointmentType => appointmentType.id === type
+    );
+}
+
+
+function isValidMachineIds(machineIds) {
+    return Array.isArray(machineIds) &&
+        machineIds.every(
+            id => Number.isSafeInteger(id) && id > 0
+        ) &&
+        new Set(machineIds).size === machineIds.length;
 }
 
 
 // ============================================================
-// 6. GET ROUTE: DISPLAY AVAILABLE TIME SLOTS
+// 5. GET ROUTE: APPOINTMENT TYPES
 // ============================================================
 
-// HTTP GET /api/slots?date=2026-11-18
+// GET /api/appointment-types
 //
-// The frontend uses this route to retrieve all time slots
-// for the selected date.
+// Returns the appointment types supported by the application.
+
+app.get("/api/appointment-types", (req, res) => {
+    res.status(200).json(APPOINTMENT_TYPES);
+});
+
+
+// ============================================================
+// 6. GET ROUTE: AVAILABLE TIME SLOTS
+// ============================================================
+
+// GET /api/slots
+// Returns all stored time slots.
 //
-// The date is sent as a query parameter in the URL.
+// GET /api/slots?date=2026-11-18
+// Returns time slots for a specific date.
 //
-// Example:
-// /api/slots?date=2026-11-18
+// Future extension:
+// Filter appointments by appointment type once the database
+// supports the relationship between slots and appointment types.
 
 app.get("/api/slots", async (req, res) => {
-    const selectedDate = req.query.date;
+    const { date, appointmentType } = req.query;
 
-    if (!selectedDate) {
+    if (date !== undefined && !isValidDate(date)) {
         return res.status(400).json({
-            message: "Please provide a date."
+            message: "Please provide a valid date (YYYY-MM-DD)."
+        });
+    }
+
+    if (appointmentType !== undefined) {
+        if (!isValidAppointmentType(appointmentType)) {
+            return res.status(400).json({
+                message: "Invalid appointment type."
+            });
+        }
+
+        return res.status(501).json({
+            message: "Filtering by appointment type is not available yet."
         });
     }
 
     try {
-        const [slots] = await db.query(
-            `SELECT
+        let query = `
+            SELECT
                 slot_id AS slotId,
                 DATE_FORMAT(slot_date, '%Y-%m-%d') AS date,
                 TIME_FORMAT(start_time, '%H:%i') AS startTime,
@@ -143,29 +147,84 @@ app.get("/api/slots", async (req, res) => {
                 booked_spots AS bookedSpots,
                 available_spots AS availableSpots
             FROM slot_availability
-            WHERE slot_date = ?
-            ORDER BY start_time`,
-            [selectedDate]
-        );
+        `;
+
+        const parameters = [];
+
+        if (date !== undefined) {
+            query += " WHERE slot_date = ?";
+            parameters.push(date);
+        }
+
+        query += " ORDER BY slot_date, start_time";
+
+        const [slots] = await db.query(query, parameters);
 
         res.status(200).json(slots);
 
     } catch (error) {
-        console.error(error);
+        console.error("Error retrieving time slots:", error);
+
         res.status(500).json({
             message: "Database error."
         });
     }
 });
 
+
 // ============================================================
-// 7. GET ROUTE: DISPLAY BOOKINGS
+// 7. GET ROUTE: MACHINES
 // ============================================================
 
-// HTTP GET /api/bookings
+// GET /api/machines
 //
-// This route is useful for testing with Thunder Client.
-// It returns all bookings created since the server started.
+// Optional parameters:
+// appointmentType - selected appointment type
+// slotId          - selected time slot
+//
+// TODO:
+// Retrieve machines from the database once the corresponding
+// tables and relationships have been implemented.
+
+app.get("/api/machines", async (req, res) => {
+    const { appointmentType, slotId } = req.query;
+
+    if (
+        appointmentType !== undefined &&
+        !isValidAppointmentType(appointmentType)
+    ) {
+        return res.status(400).json({
+            message: "Invalid appointment type."
+        });
+    }
+
+    if (slotId !== undefined && !isValidSlotId(slotId)) {
+        return res.status(400).json({
+            message: "Invalid time slot ID."
+        });
+    }
+
+    // Machine retrieval requires the new database structure.
+
+    return res.status(501).json({
+        message: "Machine retrieval is not available yet."
+    });
+});
+
+
+// ============================================================
+// 8. GET ROUTE: DISPLAY BOOKINGS
+// ============================================================
+
+// GET /api/bookings
+//
+// Returns all bookings permanently stored in MySQL.
+//
+// Development and testing only:
+// Authentication and access restrictions are still pending.
+//
+// Future extension:
+// Include appointment types and selected machines.
 
 app.get("/api/bookings", async (req, res) => {
     try {
@@ -177,124 +236,289 @@ app.get("/api/bookings", async (req, res) => {
                 b.email,
                 DATE_FORMAT(t.slot_date, '%Y-%m-%d') AS datum,
                 b.slot_id AS slotId,
-                TIME_FORMAT(t.start_time, '%H:%i') AS uhrzeit
+                TIME_FORMAT(t.start_time, '%H:%i') AS uhrzeit,
+                TIME_FORMAT(t.end_time, '%H:%i') AS endTime
             FROM bookings b
             JOIN time_slots t ON b.slot_id = t.slot_id
+            ORDER BY t.slot_date, t.start_time
         `);
 
         res.status(200).json(bookings);
 
     } catch (error) {
-        console.error(error);
+        console.error("Error retrieving bookings:", error);
+
         res.status(500).json({
             message: "Database error."
         });
     }
 });
 
+
 // ============================================================
-// 8. POST ROUTE: CREATE A NEW BOOKING
+// 9. POST ROUTE: CREATE A NEW BOOKING
 // ============================================================
 
-// HTTP POST /api/bookings
+// POST /api/bookings
 //
-// The frontend sends the student's information and selected
-// time slot to this route.
-//
-// Expected JSON data:
+// Existing required fields:
 //
 // {
-//     "name": "Nourhen",
-//     "nachname": "Abid",
-//     "email": "example@email.com",
+//     "name": "Max",
+//     "nachname": "Mustermann",
+//     "email": "max@example.com",
 //     "datum": "2026-11-18",
 //     "slotId": 1
 // }
+//
+// Prepared fields for the new booking page:
+//
+// "appointmentType": "freies-werkeln",
+// "machineIds": [1, 2, 3]
+//
+// Appointment types and machine selections cannot be saved
+// until the corresponding database structure is available.
 
 app.post("/api/bookings", async (req, res) => {
-    const { name, nachname, email, datum, slotId } = req.body;
 
-    if (!name?.trim() || !nachname?.trim() ||
-        !email?.trim() || !datum || slotId == null) {
+    const {
+        name,
+        nachname,
+        email,
+        datum,
+        slotId,
+        appointmentType,
+        machineIds
+    } = req.body || {};
+
+    // Validate required fields.
+
+    if (
+        typeof name !== "string" || !name.trim() ||
+        typeof nachname !== "string" || !nachname.trim() ||
+        typeof email !== "string" || !email.trim() ||
+        !datum ||
+        slotId == null
+    ) {
         return res.status(400).json({
-            message: "Please fill in all fields."
+            message: "Please fill in all required fields."
         });
     }
 
-    const connection = await db.getConnection();
+    // Validate email address.
+
+    if (!isValidEmail(email)) {
+        return res.status(400).json({
+            message: "Please provide a valid email address."
+        });
+    }
+
+    // Validate appointment date.
+
+    if (!isValidDate(datum)) {
+        return res.status(400).json({
+            message: "Please provide a valid appointment date."
+        });
+    }
+
+    // Validate time slot ID.
+
+    if (!isValidSlotId(slotId)) {
+        return res.status(400).json({
+            message: "Please provide a valid time slot ID."
+        });
+    }
+
+    // Validate appointment type if provided.
+
+    if (
+        appointmentType !== undefined &&
+        !isValidAppointmentType(appointmentType)
+    ) {
+        return res.status(400).json({
+            message: "Invalid appointment type."
+        });
+    }
+
+    // Validate multiple machine selections if provided.
+
+    if (
+        machineIds !== undefined &&
+        !isValidMachineIds(machineIds)
+    ) {
+        return res.status(400).json({
+            message: "Machine IDs must be unique positive integers."
+        });
+    }
+
+    // Prevent incomplete bookings.
+    // The new fields cannot be permanently saved yet.
+
+    if (
+        appointmentType !== undefined ||
+        (machineIds !== undefined && machineIds.length > 0)
+    ) {
+        return res.status(501).json({
+            message: "Saving appointment types and selected machines is not available yet."
+        });
+    }
+
+    let connection;
+    let transactionStarted = false;
 
     try {
+        connection = await db.getConnection();
+
         await connection.beginTransaction();
+        transactionStarted = true;
+
+        // Lock the selected time slot to prevent overbooking.
 
         const [slots] = await connection.query(
-            `SELECT * FROM time_slots
+            `SELECT
+                slot_id,
+                capacity,
+                TIME_FORMAT(start_time, '%H:%i') AS startTime,
+                TIME_FORMAT(end_time, '%H:%i') AS endTime
+             FROM time_slots
              WHERE slot_id = ? AND slot_date = ?
              FOR UPDATE`,
-            [slotId, datum]
+            [Number(slotId), datum]
         );
+
+        // Check whether the appointment exists.
 
         if (slots.length === 0) {
             await connection.rollback();
+            transactionStarted = false;
+
             return res.status(404).json({
                 message: "The selected time slot was not found."
             });
         }
 
+        // Count existing bookings.
+
         const [counts] = await connection.query(
-            "SELECT COUNT(*) AS booked FROM bookings WHERE slot_id = ?",
-            [slotId]
+            `SELECT COUNT(*) AS booked
+             FROM bookings
+             WHERE slot_id = ?`,
+            [Number(slotId)]
         );
 
-        if (counts[0].booked >= slots[0].capacity) {
+        const bookedSpots = Number(counts[0].booked);
+        const capacity = Number(slots[0].capacity);
+
+        // Prevent overbooking.
+
+        if (bookedSpots >= capacity) {
             await connection.rollback();
+            transactionStarted = false;
+
             return res.status(409).json({
                 message: "Sorry, this time slot is fully booked."
             });
         }
 
+        // Save the booking permanently in MySQL.
+
         const [result] = await connection.query(
             `INSERT INTO bookings
              (first_name, last_name, email, slot_id)
              VALUES (?, ?, ?, ?)`,
-            [name.trim(), nachname.trim(), email.trim(), slotId]
+            [
+                name.trim(),
+                nachname.trim(),
+                email.trim(),
+                Number(slotId)
+            ]
         );
 
+        // TODO:
+        // Save selected machines and appointment information
+        // using the new database structure.
+        //
+        // Machine assignments must be saved within the same
+        // transaction as the booking.
+
         await connection.commit();
+        transactionStarted = false;
+
+        // Return the saved booking and updated availability.
 
         res.status(201).json({
             message: "Appointment saved successfully!",
             booking: {
                 id: result.insertId,
-                name,
-                nachname,
-                email,
+                name: name.trim(),
+                nachname: nachname.trim(),
+                email: email.trim(),
                 datum,
-                slotId: Number(slotId)
+                slotId: Number(slotId),
+                uhrzeit: slots[0].startTime,
+                endTime: slots[0].endTime
             },
-            availableSpots: slots[0].capacity - counts[0].booked - 1
+            availableSpots: capacity - bookedSpots - 1
         });
 
     } catch (error) {
-        await connection.rollback();
-        console.error(error);
-        res.status(500).json({ message: "Database error." });
+
+        if (connection && transactionStarted) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Rollback error:", rollbackError);
+            }
+        }
+
+        console.error("Error creating booking:", error);
+
+        res.status(500).json({
+            message: "Database error."
+        });
+
     } finally {
-        connection.release();
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
 
 // ============================================================
-// 9. START THE SERVER
+// 10. GET ROUTE: SERVER HEALTH CHECK
 // ============================================================
 
-// The backend will listen for requests on port 3000.
+// GET /api/health
 //
-// Our frontend can communicate with it using:
-// http://localhost:3000
+// Checks whether the backend and database are available.
+
+app.get("/api/health", async (req, res) => {
+    try {
+        await db.query("SELECT 1");
+
+        res.status(200).json({
+            server: "running",
+            database: "connected"
+        });
+
+    } catch (error) {
+        console.error("Database connection error:", error);
+
+        res.status(503).json({
+            server: "running",
+            database: "unavailable"
+        });
+    }
+});
+
+
+// ============================================================
+// 11. START THE SERVER
+// ============================================================
 
 const PORT = 3000;
 
 app.listen(PORT, () => {
     console.log(`machBAR server is running on port ${PORT}`);
-})
+});
