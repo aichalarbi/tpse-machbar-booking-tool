@@ -103,7 +103,32 @@ const translations = {
     benchGrinder: "Schleifbock",
     router: "Oberfräse",
     solderingStation: "Lötstation",
-    oscilloscope: "Oszilloskop"
+    oscilloscope: "Oszilloskop",
+
+    serverUnreachable: "Server nicht erreichbar. Bitte später erneut versuchen.",
+    slotsLoadError: "Termine konnten nicht geladen werden.",
+    loadingSlots: "Termine werden geladen...",
+    noSlots: "Aktuell sind keine Termine verfügbar.",
+
+    spotFree: "Platz frei",
+    spotsFree: "Plätze frei",
+
+    loadingTypes: "Terminarten werden geladen...",
+    typesLoadError: "Terminarten konnten nicht geladen werden.",
+    machinesLoadError: "Geräte konnten nicht geladen werden.",
+
+    loadingTrainings: "Schulungen werden geladen...",
+    trainingsLoadError: "Schulungen konnten nicht geladen werden.",
+
+    loadingBookings: "Buchungen werden geladen...",
+    bookingsLoadError: "Buchungen konnten nicht geladen werden.",
+
+    //Kalender
+    previousMonth: "Voriger Monat",
+    nextMonth: "Nächster Monat",
+    legendAvailable: "Buchbar",
+    legendUnavailable: "Nicht buchbar",
+    legendSelected: "Ausgewählt",
   },
 
   en: {
@@ -207,7 +232,32 @@ const translations = {
     benchGrinder: "Bench grinder",
     router: "Router",
     solderingStation: "Soldering station",
-    oscilloscope: "Oscilloscope"
+    oscilloscope: "Oscilloscope",
+
+
+    serverUnreachable: "Server not reachable. Please try again later.",
+    slotsLoadError: "Appointments could not be loaded.",
+    loadingSlots: "Loading appointments...",
+    noSlots: "No appointments are currently available.",
+    spotFree: "spot left",
+    spotsFree: "spots left",
+
+    loadingTypes: "Loading appointment types...",
+    typesLoadError: "Appointment types could not be loaded.",
+    machinesLoadError: "Machines could not be loaded.",
+
+    loadingTrainings: "Loading trainings...",
+    trainingsLoadError: "Trainings could not be loaded.",
+
+    loadingBookings: "Loading bookings...",
+    bookingsLoadError: "Bookings could not be loaded.",
+
+    //Kalender
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    legendAvailable: "Available",
+    legendUnavailable: "Not available",
+    legendSelected: "Selected",
   }
 };
 
