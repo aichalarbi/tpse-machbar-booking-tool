@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "bun server.js",
+    "test": "bun test bookingService.test.js"
   },
   "keywords": [],
   "author": "",
