@@ -1,58 +1,110 @@
 # machBAR – Database V2
 
-## Implemented Changes
+MySQL database for managing appointments, reservations, machines,
+user profiles and time slot availability.
 
-The existing MySQL database (`machbar_booking`) has been extended with the following tables:
+## Installation
+
+**Requirement:** MySQL 8.4
+
+For a fresh installation, execute the following files in order:
+
+1. `schema.sql` – Creates the complete V2 database structure.
+2. `seed.sql` – Populates appointment types and machines.
+3. `seed_dev.sql` – Adds sample time slots for local development (optional).
+
+The database name is `machbar_booking`.
+
+Do not execute the fresh-install schema on an existing database.
+
+## Database Structure
 
 | Table | Purpose |
 |---|---|
-| `appointment_types` | Stores Freies Werkeln and Ready, Set, Make |
-| `machines` | Stores the 10 available machines |
-| `appointment_type_machines` | Defines which machines are available for each appointment type |
-| `appointment_type_slots` | Links appointment types to time slots |
-| `booking_machines` | Supports multiple machines per booking |
-| `users` | Stores user profiles |
-| `auth_identities` | Prepares authentication and future TU-ID SSO integration |
+| `time_slots` | Available dates, times and capacities |
+| `bookings` | Reservations |
+| `appointment_types` | Appointment categories |
+| `machines` | Machine catalogue |
+| `appointment_type_machines` | Machines available per appointment type |
+| `appointment_type_slots` | Slots available per appointment type |
+| `booking_machines` | Selected machines per reservation |
+| `users` | User profiles |
+| `auth_identities` | Authentication identities and future TU-ID SSO support |
 
-The existing `bookings` table has also been extended with `appointment_type_id`, `user_id` and `created_at`. All previous bookings and time slots have been preserved.
+The `slot_availability` view calculates booked and remaining spots.
 
-## For the Backend Team
+## Backend Configuration
 
-The new tables can now be used to:
+Configure the backend `.env` file using your local MySQL credentials:
 
-- Retrieve appointment types and machines directly from the database.
-- Filter time slots and machines by appointment type.
-- Save bookings with multiple selected machines.
-- Check machine availability and remaining slot capacity.
-- Associate reservations with user accounts.
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=machbar_booking
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+```
 
-The existing database connection remains unchanged. Authentication and transactional machine conflict prevention still need to be implemented.
+Each developer can run their own local database instance.
+Never commit database credentials to GitHub.
 
-## For the Frontend Team
+## Backend and Frontend Integration
 
-The hardcoded appointment types, machines and time slots can now be replaced with API responses once the backend endpoints are connected.
+The database supports:
 
-Use the appointment identifiers `freies-werkeln` and `ready-set-make`. Machine IDs should be retrieved dynamically from the backend.
+- Appointment type and machine retrieval
+- Time slot availability and capacity calculation
+- Multiple machine selections per booking
+- Appointment-specific machine and slot assignments
+- User-linked reservations
+- Automatic booking timestamps
 
-## SQL Execution Order
+Supported appointment identifiers:
 
-For an existing V1 database, back it up and execute the files in this order:
+- `freies-werkeln`
+- `ready-set-make`
 
-1. `appointment_types.sql`
-2. `machines.sql`
-3. `appointment_type_machines.sql`
-4. `users.sql`
-5. `auth_identities.sql`
-6. `update_bookings.sql`
-7. `booking_machines.sql`
-8. `appointment_type_slots.sql`
-
-For a fresh installation, execute `schema.sql` first. Do not repeat the migration on an already upgraded database.
+Machine and slot IDs should be retrieved dynamically through the backend.
 
 ## Testing
 
-All manual database tests passed, including complete reservations, multiple machine selections, availability calculation, foreign key constraints, duplicate protection and cascade deletion.
+The consolidated schema and seed scripts were manually tested
+in a separate MySQL database.
 
-`test.sql` contains manual development tests, including intentionally failing queries and local test IDs. It should not be executed automatically.
+Verified development data:
 
-The current time slots are for development purposes. Final scheduling rules and machine-sharing restrictions still need to be confirmed.
+| Object | Count |
+|---|---:|
+| Tables | 9 |
+| Views | 1 |
+| Appointment types | 2 |
+| Machines | 10 |
+| Machine assignments | 13 |
+| Development slots | 6 |
+| Slot assignments | 9 |
+
+Reservation creation, multiple machine assignments and availability
+calculation were tested directly in MySQL.
+
+The existing `test.sql` contains legacy manual tests and intentionally
+failing statements. Do not execute it automatically or on production data.
+
+## Legacy SQL Files
+
+Previous V2 SQL files are retained for reference and existing-database
+migration purposes. They are not required for fresh installations.
+
+Back up existing databases and review legacy scripts before migration,
+as some contain development data and older column defaults.
+
+## Pending Development
+
+- Confirmation of actual booking schedules
+- Live backend integration testing
+- Training and qualification data model
+- Machine conflict prevention
+- TU-ID SSO integration
+- Shared database hosting, if required
+
+The January 5 and 7, 2027 time slots are development samples
+and do not represent confirmed opening hours.
