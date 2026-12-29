@@ -1,7 +1,49 @@
+import { useState, useEffect } from "react";
 
-function MeineSchulungen({language,t}) {
-  // Empty for now. Later, training records will come from the backend.
-  const schulungen = [];
+const API_URL = "http://localhost:3000";
+
+
+function fehlerText(error, t) {
+  if (error instanceof TypeError) {
+    return t.serverUnreachable;
+  }
+
+  return error.message;
+}
+
+function MeineSchulungen({ language, t }) {
+
+  const [schulungen, setSchulungen] = useState([]);
+  const [laden, setLaden] = useState(true);
+  const [fehler, setFehler] = useState("");
+
+  useEffect(() => {
+    async function schulungenLaden() {
+      try {
+        setLaden(true);
+        setFehler("");
+
+        const response = await fetch(`${API_URL}/api/trainings`);
+
+        if (!response.ok) {
+          throw new Error(t.trainingsLoadError);
+        }
+
+        const data = await response.json();
+
+        setSchulungen(
+          Array.isArray(data) ? data : data.trainings || []
+        );
+
+      } catch (error) {
+        setFehler(fehlerText(error, t));
+      } finally {
+        setLaden(false);
+      }
+    }
+
+    schulungenLaden();
+  }, []);
 
   return (
     <main
@@ -27,7 +69,7 @@ function MeineSchulungen({language,t}) {
         </h1>
 
         <p style={{ color: "#475569", fontSize: "17px" }}>
-          {t.ompletedTrainings}
+          {t.completedTrainings}
         </p>
       </div>
 
@@ -60,89 +102,103 @@ function MeineSchulungen({language,t}) {
         </div>
 
         <div style={{ padding: "30px" }}>
-          {schulungen.length === 0 ? (
-            <p
-              style={{
-                color: "#718096",
-                padding: "20px 0",
-              }}
-            >
-              {t.noCompletedTrainings}
+          {laden && (
+            <p style={{ color: "#08799b" }}>
+              {t.loadingTrainings}
             </p>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table
+          )}
+
+          {fehler && (
+            <p style={{ color: "red" }}>
+              {fehler}
+            </p>
+          )}
+
+          {!laden && !fehler && (
+            schulungen.length === 0 ? (
+              <p
                 style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
+                  color: "#718096",
+                  padding: "20px 0",
                 }}
               >
-                <thead>
-                  <tr style={{ backgroundColor: "#eaf4f8" }}>
-                    {[
-                      "Schulung",
-                      "Abgeschlossen am",
-                      "Gültig bis",
-                      "Status",
-                    ].map((titel) => (
-                      <th
-                        key={titel}
-                        style={{
-                          padding: "18px",
-                          fontSize: "15px",
-                        }}
-                      >
-                        {titel}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {schulungen.map((schulung) => (
-                    <tr
-                      key={schulung.id}
-                      style={{
-                        borderBottom: "1px solid #e2e8f0",
-                      }}
-                    >
-                      <td style={{ padding: "18px" }}>
-                        {schulung.name}
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        {schulung.abgeschlossenAm}
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        {schulung.gueltigBis}
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        <span
+                {t.noCompletedTrainings}
+              </p>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    textAlign: "left",
+                  }}
+                >
+                  <thead>
+                    <tr style={{ backgroundColor: "#eaf4f8" }}>
+                      {[
+                        t.training,
+                        t.completedOn,
+                        t.validUntilColumn,
+                        t.status,
+                      ].map((titel) => (
+                        <th
+                          key={titel}
                           style={{
-                            backgroundColor:
-                              schulung.status === "Gültig"
-                                ? "#d9fbe7"
-                                : "#fef3c7",
-                            color:
-                              schulung.status === "Gültig"
-                                ? "#15803d"
-                                : "#92400e",
-                            padding: "8px 14px",
-                            borderRadius: "20px",
-                            fontWeight: "bold",
+                            padding: "18px",
+                            fontSize: "15px",
                           }}
                         >
-                          {schulung.status}
-                        </span>
-                      </td>
+                          {titel}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {schulungen.map((schulung) => (
+                      <tr
+                        key={schulung.id}
+                        style={{
+                          borderBottom: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <td style={{ padding: "18px" }}>
+                          {schulung.name}
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          {schulung.abgeschlossenAm}
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          {schulung.gueltigBis}
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          <span
+                            style={{
+                              backgroundColor:
+                                schulung.status === "Gültig"
+                                  ? "#d9fbe7"
+                                  : "#fef3c7",
+                              color:
+                                schulung.status === "Gültig"
+                                  ? "#15803d"
+                                  : "#92400e",
+                              padding: "8px 14px",
+                              borderRadius: "20px",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {schulung.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           )}
         </div>
       </section>

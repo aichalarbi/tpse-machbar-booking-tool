@@ -1,7 +1,48 @@
+import { useState, useEffect } from "react";
 
-function MeineBuchungen({language , t}) {
-  // Empty for now. Later, bookings will come from the backend.
-  const buchungen = [];
+const API_URL = "http://localhost:3000";
+
+function fehlerText(error, t) {
+  if (error instanceof TypeError) {
+    return t.serverUnreachable;
+  }
+
+  return error.message;
+}
+
+function MeineBuchungen({ language, t }) {
+
+  const [buchungen, setBuchungen] = useState([]);
+  const [laden, setLaden] = useState(true);
+  const [fehler, setFehler] = useState("");
+
+  useEffect(() => {
+    async function buchungenLaden() {
+      try {
+        setLaden(true);
+        setFehler("");
+
+        const response = await fetch(`${API_URL}/api/bookings`);
+
+        if (!response.ok) {
+          throw new Error(t.bookingsLoadError);
+        }
+
+        const data = await response.json();
+
+        setBuchungen(
+          Array.isArray(data) ? data : data.bookings || []
+        );
+
+      } catch (error) {
+        setFehler(fehlerText(error, t));
+      } finally {
+        setLaden(false);
+      }
+    }
+
+    buchungenLaden();
+  }, []);
 
   return (
     <main
@@ -61,106 +102,120 @@ function MeineBuchungen({language , t}) {
 
         {/* White content area */}
         <div style={{ padding: "30px" }}>
-          {buchungen.length === 0 ? (
-            <p
-              style={{
-                color: "#718096",
-                padding: "20px 0",
-              }}
-            >
-              {t.noBookings}
+          {laden && (
+            <p style={{ color: "#08799b" }}>
+              {t.loadingBookings}
             </p>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table
+          )}
+
+          {fehler && (
+            <p style={{ color: "red" }}>
+              {fehler}
+            </p>
+          )}
+          {!laden && !fehler && (
+            buchungen.length === 0 ? (
+              <p
                 style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
+                  color: "#718096",
+                  padding: "20px 0",
                 }}
               >
-                <thead>
-                  <tr
-                    style={{
-                      backgroundColor: "#eaf4f8",
-                    }}
-                  >
-                    {[
-                      "Datum & Uhrzeit",
-                      "Terminart",
-                      "Status",
-                      "Aktion",
-                    ].map((titel) => (
-                      <th
-                        key={titel}
-                        style={{
-                          padding: "18px",
-                          color: "#24333a",
-                          fontSize: "15px",
-                        }}
-                      >
-                        {titel}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {buchungen.map((buchung) => (
+                {t.noBookings}
+              </p>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    textAlign: "left",
+                  }}
+                >
+                  <thead>
                     <tr
-                      key={buchung.id}
                       style={{
-                        borderBottom: "1px solid #e2e8f0",
+                        backgroundColor: "#eaf4f8",
                       }}
                     >
-                      <td style={{ padding: "18px" }}>
-                        {buchung.datum}
-                        <br />
-                        {buchung.uhrzeit}
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        {buchung.typ}
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        <span
+                      {[
+                        t.dateTime,
+                        t.appointmentType,
+                        t.status,
+                        t.action,
+                      ].map((titel) => (
+                        <th
+                          key={titel}
                           style={{
-                            backgroundColor: "#d9fbe7",
-                            color: "#15803d",
-                            padding: "8px 14px",
-                            borderRadius: "20px",
-                            fontWeight: "bold",
+                            padding: "18px",
+                            color: "#24333a",
+                            fontSize: "15px",
                           }}
                         >
-                          {buchung.status}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: "18px" }}>
-                        <button
-                          type="button"
-                          disabled
-                          title="Stornierung wird später angebunden"
-                          style={{
-                            backgroundColor: "white",
-                            color: "#dc2626",
-                            border: "1px solid #dc2626",
-                            borderRadius: "8px",
-                            padding: "9px 16px",
-                            opacity: 0.6,
-                            cursor: "not-allowed",
-                          }}
-                        >
-                          {t.cancel}
-                        </button>
-                      </td>
+                          {titel}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {buchungen.map((buchung) => (
+                      <tr
+                        key={buchung.id}
+                        style={{
+                          borderBottom: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <td style={{ padding: "18px" }}>
+                          {buchung.datum}
+                          <br />
+                          {buchung.uhrzeit} - {buchung.endTime}
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          {buchung.typ || "-"}
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          <span
+                            style={{
+                              backgroundColor: "#d9fbe7",
+                              color: "#15803d",
+                              padding: "8px 14px",
+                              borderRadius: "20px",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {buchung.status || "-"}
+                          </span>
+                        </td>
+
+                        <td style={{ padding: "18px" }}>
+                          <button
+                            type="button"
+                            disabled
+                            title={t.cancellationLater}
+                            style={{
+                              backgroundColor: "white",
+                              color: "#dc2626",
+                              border: "1px solid #dc2626",
+                              borderRadius: "8px",
+                              padding: "9px 16px",
+                              opacity: 0.6,
+                              cursor: "not-allowed",
+                            }}
+                          >
+                            {t.cancel}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           )}
+
         </div>
       </section>
     </main>
