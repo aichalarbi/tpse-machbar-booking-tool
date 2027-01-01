@@ -75,3 +75,38 @@ making one request per booking.
 The API currently stores machine selections but does not reject a machine that
 another booking selected for the same time. The machine-sharing rule still
 needs a product decision before the backend can enforce it.
+
+## Completion update — personal links and protected bookings
+
+This section supersedes earlier statements about a public booking list.
+The backend-only candidate supports V2 without new database tables and
+keeps future staff routes disabled until the database and SSO are agreed.
+
+- `POST /api/bookings` still returns the booking, `availableSpots`, and
+  `message`. It also returns `confirmationEmail` (`preview`, `sent`,
+  `not-configured` or `failed`) and `managementLinkIncluded` (boolean).
+  A 201 means the booking is saved even if the email failed.
+- `GET /api/bookings` returns 401 when unauthenticated. Do not fetch all
+  other visitors' bookings to render "Meine Buchungen". Later, use the
+  authenticated owner's bookings or the visitor's private link.
+- The email link is `/buchung-verwalten#token=...`. The frontend owners
+  need to implement this route. Read the token from the URL fragment,
+  remove it from visible URL history, and send it only in JSON to the API.
+  Do not persist it in localStorage or log it.
+- `POST /api/bookings/manage` with `{"token":"..."}` views the booking;
+  404 means the link is invalid, expired or cancelled.
+- `POST /api/bookings/cancel` with the same token cancels it. 200 means
+  success; 404 means invalid/expired; 409 means the appointment has begun.
+  Ask for user confirmation before cancellation. Refresh available slots.
+- `POST /api/bookings/resend-confirmation` with
+  `{"bookingId":123,"email":"visitor@example.test"}` returns generic 202.
+  Show a neutral confirmation rather than disclosing whether a booking exists.
+- In the current default configuration, `/api/auth`, `/api/staff`,
+  `/api/admin`, `/api/trainings` and `/api/privacy` return 503. They are
+  **not** ready for frontend production integration. See COMPLETION_HANDOFF.md
+  for the future API list and blockers. Do not simulate authorization using
+  the frontend's role selection.
+
+Use only synthetic bookings during development. Mail preview is not email
+delivery. The production SMTP settings and university identity integration
+remain pending.

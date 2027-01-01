@@ -103,3 +103,10 @@ backend can connect.
 - Machine conflict rules between bookings have not been defined.
 - Unit tests use Node's built-in test runner and mock the database. Run them
   with `bun test`; they do not require MySQL or a running API server.
+
+## Backend-only development candidate
+
+See [COMPLETION_HANDOFF.md](COMPLETION_HANDOFF.md) for the updated setup,
+feature flags, API contracts and database handoff. No new migration is needed
+for the default V2 mode. The descriptions in the original README above
+refer to the original API; the new handoff supersedes outdated limitations.
